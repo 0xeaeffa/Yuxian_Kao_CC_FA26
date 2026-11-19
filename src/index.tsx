@@ -14,6 +14,7 @@ import {
   Week7,
   Week8,
   Week9,
+  Week10,
 } from './pages';
 import { Side } from './components';
 
@@ -40,10 +41,11 @@ function assignmentPathsMap() {
     Week7,
     Week8,
     Week9,
+    Week10,
   ];
   return assignment.map((a, i) => ({
     component: a,
-    path: getAssignmentPaths(9)[i],
+    path: getAssignmentPaths(assignment.length)[i],
   }));
 }
 
