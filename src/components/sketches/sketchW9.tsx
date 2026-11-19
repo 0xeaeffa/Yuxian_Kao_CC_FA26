@@ -62,7 +62,7 @@ class Guy {
 
     let dx = this.pos.x - pos.x;
     let dy = this.pos.y - pos.y;
-    let rot = Math.atan2(dy, dx) - p.PI/2;
+    let rot = Math.atan2(dy, dx) - Math.PI / 2;
     this.rot = p.lerp(this.rot, rot, this.lerp);
 
     p.push();
@@ -90,7 +90,8 @@ export const Sketch9 = () => {
 
       let isPointer = false;
       let pointerPos = p.createVector(width / 2, height / 2);
-      let guy:Guy;
+      let guy: Guy;
+      let g: p5.Graphics;
 
       p.setup = async () => {
         p.createCanvas(width, height);
@@ -107,12 +108,12 @@ export const Sketch9 = () => {
         });
 
         guy = new Guy(p);
+        g = p.createGraphics(width, height);
       };
 
       p.draw = () => {
         p.background(bgcolor);
 
-        let g = p.createGraphics(width, height);
         g.image(video, 0, 0, width, height);
         g.loadPixels();
 
@@ -150,7 +151,7 @@ export const Sketch9 = () => {
 
               isPointer = true;
               pointerPos.set(keypoint.x * xScale, keypoint.y * yScale);
-            } 
+            }
             // else if (j % 4 == 0 && j != 0) {
             //   p.fill('#fff');
             //   p.stroke(0);
@@ -167,6 +168,8 @@ export const Sketch9 = () => {
         width = getWidth(p);
         height = getHeight(p);
         p.resizeCanvas(width, height);
+        g.remove();
+        g = p.createGraphics(width, height);
         p.background(bgcolor);
       };
     }, canvasRef.current!);
