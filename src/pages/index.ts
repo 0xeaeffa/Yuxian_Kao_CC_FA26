@@ -9,3 +9,4 @@ export * from './assignments/Week7';
 export * from './assignments/Week8';
 export * from './assignments/Week9';
 export * from './assignments/Week10';
+export * from './assignments/Week11';
