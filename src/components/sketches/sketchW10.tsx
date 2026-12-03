@@ -20,21 +20,54 @@ let strudelPromise: Promise<any> | null = null;
 function loadStrudel() {
   if (!strudelPromise) {
     strudelPromise = import('@strudel/web').then(async (strudel) => {
-      await strudel.initStrudel();
+      await strudel.initStrudel({
+        // drum machine sample map (the same one strudel.cc uses).
+        // sounds are named like "RolandTR909_bd" and picked with .bank()
+        prebake: () =>
+          strudel.samples(
+            'https://raw.githubusercontent.com/felixroos/dough-samples/main/tidal-drum-machines.json',
+          ),
+      });
       return strudel;
     });
   }
   return strudelPromise;
 }
 
-// The pattern that plays. Uses built-in synth sounds, so no samples are fetched.
+// The amen break rhythm, played on drum-machine samples at 136 bpm.
+// One cycle = one bar of 16 steps; <...> moves to the next bar each cycle,
+// so the 4-bar phrase repeats every 4 cycles. `!2` = play that bar twice.
 function makePattern(strudel: any) {
-  return strudel
-    .note('<c3 a2 f2 g2>, <[c4 e4 g4 b4] [a3 c4 e4 g4] [f3 a3 c4 e4] [g3 b3 d4 f4]>*2')
-    .s('triangle')
-    .lpf(1600)
-    .room(0.4);
+  const { stack, s } = strudel;
+  return stack(
+    // kick
+    s(`<
+      [bd ~ bd ~  ~ ~ ~ ~  ~ ~ bd bd  ~ ~ ~ ~]!2
+      [bd ~ bd ~  ~ ~ ~ ~  ~ ~ bd ~   ~ ~ ~ ~]
+      [~ ~ bd bd  ~ ~ ~ ~  ~ ~ bd ~   ~ ~ ~ ~]
+    >`),
+    // snare
+    s(`<
+      [~ ~ ~ ~  sd ~ ~ sd  ~ sd ~ ~  sd ~ ~ sd]!2
+      [~ ~ ~ ~  sd ~ ~ sd  ~ sd ~ ~  ~ ~ sd ~]
+      [~ sd ~ ~ sd ~ ~ sd  ~ sd ~ ~  ~ ~ sd ~]
+    >`).gain(0.9),
+    // ride on every 8th note
+    s('rd*8').gain(0.4),
+    // the crash in the last bar
+    s(`<~!3 [~ ~ ~ ~  ~ ~ ~ ~  ~ ~ cr ~  ~ ~ ~ ~]>`).gain(0.6),
+  )
+    .bank('RolandTR909')
+    .cpm(168 / 4);
 }
+
+// where each drum sits on the canvas (fraction of height) and how big it rings
+const LANES: Record<string, { y: number; r: number }> = {
+  bd: { y: 0.8, r: 90 },
+  sd: { y: 0.55, r: 60 },
+  rd: { y: 0.3, r: 18 },
+  cr: { y: 0.15, r: 120 },
+};
 
 interface Pulse {
   x: number;
@@ -57,18 +90,17 @@ export const Sketch10 = () => {
     const hap = args.find((a) => a && typeof a === 'object' && 'value' in a);
     if (!hap) return;
 
-    const strudel = strudelRef.current;
-    const n = hap.value.note;
-    const midi =
-      typeof n === 'number' ? n : (strudel?.noteToMidi?.(n) ?? 60);
+    const lane = LANES[hap.value.s];
+    if (!lane) return;
 
     const { width, height } = sizeRef.current;
-    // low notes on the left, high notes on the right
-    const x = ((midi - 40) / (76 - 40)) * width;
+    // x = position of the hit inside the bar, like a step sequencer
+    const barPos = Number(hap.whole?.begin ?? 0) % 1;
+    const step = width / 16;
     pulsesRef.current.push({
-      x: Math.min(Math.max(x, 0), width),
-      y: height / 2 + (Math.random() - 0.5) * height * 0.4,
-      r: midi < 52 ? 80 : 30,
+      x: step / 2 + barPos * width,
+      y: lane.y * height,
+      r: lane.r,
       life: 1,
     });
   };
