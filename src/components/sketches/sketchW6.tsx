@@ -15,7 +15,7 @@ function getHeight(p: p5) {
   return Math.min(p.windowHeight - rem * (6.4 + 1.2), 720 - rem * (6.4 + 1.2));
 }
 
-class Fish {
+export class Fish {
   p: p5;
   length: number;
   scale: number;
