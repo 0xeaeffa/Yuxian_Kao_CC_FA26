@@ -141,8 +141,8 @@ export const Sketch9 = () => {
           for (let j = 0; j < hand.keypoints.length; j++) {
             let keypoint = hand.keypoints[j];
 
-            let xScale = width / video.elt.videoWidth;
-            let yScale = height / video.elt.videoHeight;
+            let xScale = width / (video.elt as HTMLVideoElement).videoWidth;
+            let yScale = height / (video.elt as HTMLVideoElement).videoHeight;
 
             if (j == 8) {
               p.fill(255, 0, 0);
