@@ -1,6 +1,9 @@
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import p5 from 'p5';
 import { Fish } from './sketchW6';
+import { repoName } from '../../utils';
+
+const audioPath = `/${repoName}/faaah.mp3`;
 
 import { getDocumentRem } from '../../utils';
 const rem = getDocumentRem();
@@ -16,6 +19,18 @@ function getHeight(p: p5) {
   // 6.4rem is the page title height (top bar height)
   const w = getWidth(p);
   return w * 0.75;
+}
+
+function isOverlap(
+  x: number,
+  y: number,
+  pt: p5.Vector, // the endpoint i thonk
+  minDist: number,
+): boolean {
+  const dx = x - pt.x;
+  const dy = y - pt.y;
+  const dist = Math.sqrt(dx * dx + dy * dy);
+  return dist < minDist;
 }
 
 export const Sketch11 = () => {
@@ -34,13 +49,19 @@ export const Sketch11 = () => {
       let hands: any[] = [];
 
       let isPointer = false;
-      let pointerPos = p.createVector(width / 2, height / 2);
+      let pointerPos = p.createVector(0, 0);
 
       let fish: Fish;
       let fishPos = p.createVector(width / 2, height / 2);
       let fishSpd = p.createVector(1, 1);
       let fishRot = 0;
-      let fishLerp = 0.06;
+      let fishLerp = 0.12;
+
+      let audio;
+      let isPlay = false;
+      let playPos: p5.Vector;
+      let playFrameCount = 0;
+      const playBuffer = 30 * 2.5; // 30 fps
 
       let g: p5.Graphics;
 
@@ -57,6 +78,8 @@ export const Sketch11 = () => {
         handPose.detectStart(video, (results: []) => {
           hands = results;
         });
+
+        // audio = await p.loadSound(audioPath);
 
         fish = new Fish(p, 100, 1, 0.025, 1, 0, p.color(10), p.color(10));
         g = p.createGraphics(width, height);
@@ -81,10 +104,33 @@ export const Sketch11 = () => {
         g.updatePixels();
         p.image(g, 0, 0, width, height);
 
+        // play audio (alleged)
+        if (playFrameCount > playBuffer) {
+          playFrameCount = 0;
+          isPlay = false;
+        }
+        let overlap = isOverlap(fishPos.x, fishPos.y, pointerPos, 10);
+        if (overlap && playFrameCount == 0) {
+          isPlay = true;
+          playPos = new p5.Vector(pointerPos.x, pointerPos.y);
+        }
+
+        if (isPlay) {
+          p.strokeWeight(p.map(playFrameCount, 0, playBuffer, 10, 0.5));
+          p.stroke(p.map(playFrameCount, 0, playBuffer, 0, 255));
+          p.noFill();
+          p.circle(
+            playPos.x,
+            playPos.y,
+            p.map(playFrameCount, 0, playBuffer, 10, 200),
+          );
+          playFrameCount++;
+        }
+
+        // handtracking
         if (hands.length < 1) {
           isPointer = false;
         }
-
         for (let i = 0; i < hands.length; i++) {
           if (i > 0) break; // just one hand pls
 
